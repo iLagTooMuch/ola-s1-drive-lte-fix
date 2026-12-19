@@ -1,6 +1,6 @@
 # ola-s1-drive-lte-fix
 
-Minimal on-device Android app (**Drive LTE Fix**) for MoveOS (Ola S1 Gen 1 Android 10 headunit) that sets `"Drive_Mode_LTE_Disable"` to `"FEATURE_OFF"` in `som_service_config.json`, notifies `com.olaelectric.connectivityservice`, and verifies that both the JSON config and SharedPreferences read back `"FEATURE_OFF"`.
+Minimal on-device Android app (**Drive LTE Fix**) for MoveOS (Ola S1 Android 10/13 headunits) that sets `"Drive_Mode_LTE_Disable"` to `"FEATURE_OFF"` in `som_service_config.json`, notifies `com.olaelectric.connectivityservice`, and verifies that both the JSON config and SharedPreferences read back `"FEATURE_OFF"`.
 
 ---
 
