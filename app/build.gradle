@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.custom.driveltefix'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.custom.driveltefix"
+        minSdk 26
+        targetSdk 29
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES']
+        }
+    }
+}
+
+dependencies {
+    implementation 'io.grpc:grpc-okhttp:1.68.1'
+    implementation 'io.grpc:grpc-stub:1.68.1'
+    implementation 'com.google.protobuf:protobuf-javalite:3.25.5'
+}

@@ -1,0 +1,26 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Gradle / build outputs
+.gradle/
+build/
+app/build/
+
+# Local machine configuration (contains local SDK path)
+local.properties
+
+# IDE / editor files
+*.iml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Native / signing artifacts
+.cxx/
+captures/
+*.jks
+*.keystore
