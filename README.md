@@ -18,6 +18,7 @@ This app targets a **software configuration issue** where cellular connectivity 
 
 - Mobile data / LTE works right after boot or while parked/charging, then **drops as soon as you switch into Drive mode**.
 - Cellular may come back after parking or rebooting, only to disconnect again on the next ride.
+- Onboard navigation struggles with re-rerouting or appears offline when riding but work perfectly when scooter is in park.
 - Inspecting `/data/ola/config/som_service_config.json` and `/data/data/com.olaelectric.connectivityservice/shared_prefs/com.olaelectric.connectivityservice.xml` shows `Drive_Mode_LTE_Disable` / `LTE_FLAG` set to `"TRUE"` (or oscillating between `"FALSE"` and `"TRUE"`).
 
 ---
