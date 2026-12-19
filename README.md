@@ -40,9 +40,9 @@ This app only changes a MoveOS software setting. It **will not fix**:
    - The app communicates on-device over unauthenticated plaintext gRPC (`127.0.0.1:50005`, with `::1:50005` fallback) to `/vendor/bin/diagnostics_server` (`/wifican.WifiCanRpc/ExecuteADBCommand` running as `uid=0`).
    - It will fail and report `ERROR:` on firmware where:
      - `diagnostics_server` is disabled or unreachable on loopback port `50005`
-     - `ExecuteADBCommand` has been removed / disabled (returns gRPC `UNIMPLEMENTED`, seen on some newer builds)
+     - `ExecuteADBCommand` has been removed / disabled (returns gRPC `UNIMPLEMENTED`)
      - TLS authentication (`tls_config.auth_enabled: true`) is enabled on port `50005`
-     - `com.olaelectric.connectivityservice` or `/data/ola/config/som_service_config.json` differs significantly (for instance, non-Gen-1 platforms with different service layouts)
+     - `com.olaelectric.connectivityservice` or `/data/ola/config/som_service_config.json` differs significantly (for instance, non HMI variants (S1X, S1X+, S1Z, Roadster etc.) with different service layouts)
 
 ---
 
