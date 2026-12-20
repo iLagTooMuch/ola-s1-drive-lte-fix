@@ -1,6 +1,8 @@
+# ⚠️ The fix has been incorporated in [OpenDash](https://github.com/abhijithvijayan/opendash), it is recommended to use its implementation because it re-applies the fix automatically if it is overwritten by the scooter and also adds correct mapping for Gen 3 Scooters.
+
 # ola-s1-drive-lte-fix
 
-Minimal on-device Android app (**Drive LTE Fix**) for MoveOS (Ola S1 Android 10/13 headunits) that sets `"Drive_Mode_LTE_Disable"` to `"FEATURE_OFF"` in `som_service_config.json`, notifies `com.olaelectric.connectivityservice`, and verifies that both the JSON config and SharedPreferences read back `"FEATURE_OFF"`.
+Minimal on-scooter Android app (**Drive LTE Fix**) for MoveOS (Ola S1 Gen 1/2 Android 10 headunits) that sets `"Drive_Mode_LTE_Disable"` to `"FEATURE_OFF"` in `som_service_config.json`, notifies `com.olaelectric.connectivityservice`, and verifies that both the JSON config and SharedPreferences read back `"FEATURE_OFF"`.
 
 ---
 
@@ -42,7 +44,7 @@ This app only changes a MoveOS software setting. It **will not fix**:
      - `diagnostics_server` is disabled or unreachable on loopback port `50005`
      - `ExecuteADBCommand` has been removed / disabled (returns gRPC `UNIMPLEMENTED`)
      - TLS authentication (`tls_config.auth_enabled: true`) is enabled on port `50005`
-     - `com.olaelectric.connectivityservice` or `/data/ola/config/som_service_config.json` differs significantly (for instance, non HMI variants (S1X, S1X+, S1Z, Roadster etc.) with different service layouts)
+     - `com.olaelectric.connectivityservice` or `/data/ola/config/som_service_config.json` differs significantly (for instance, non HMI variants (S1X, S1X+, S1Z, Roadster etc. or Gen 3 S1 Pro/Pro+) with different service layouts)
 
 ---
 
