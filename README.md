@@ -1,8 +1,8 @@
-# ⚠️ The fix has been incorporated in [OpenDash](https://github.com/abhijithvijayan/opendash), it is recommended to use its implementation because it re-applies the fix automatically if it is overwritten by the scooter and also adds correct mapping for Gen 3 Scooters.
+# ⚠️ This fix has also been incorporated in [OpenDash](https://github.com/abhijithvijayan/opendash), which is still recommended if you want automatic re-application whenever the scooter overwrites the config. (Variant-aware Gen 3 path mapping has now been added here too.)
 
 # ola-s1-drive-lte-fix
 
-Minimal on-scooter Android app (**Drive LTE Fix**) for MoveOS (Ola S1 Gen 1/2 Android 10 headunits) that sets `"Drive_Mode_LTE_Disable"` to `"FEATURE_OFF"` in `som_service_config.json`, notifies `com.olaelectric.connectivityservice`, and verifies that both the JSON config and SharedPreferences read back `"FEATURE_OFF"`.
+Minimal on-scooter Android app (**Drive LTE Fix**) for MoveOS headunits (variant-aware for Ola S1 Gen 1/2 and Gen 3) that sets `"Drive_Mode_LTE_Disable"` to `"FEATURE_OFF"` in `som_service_config.json`, notifies `com.olaelectric.connectivityservice`, and verifies that both the JSON config and SharedPreferences read back `"FEATURE_OFF"`.
 
 ---
 
@@ -21,7 +21,7 @@ This app targets a **software configuration issue** where cellular connectivity 
 - Mobile data / LTE works right after boot or while parked/charging, then **drops as soon as you switch into Drive mode**.
 - Cellular may come back after parking or rebooting, only to disconnect again on the next ride.
 - Onboard navigation struggles with re-rerouting or appears offline when riding but works perfectly when scooter is in park.
-- Inspecting `/data/ola/config/som_service_config.json` and `/data/data/com.olaelectric.connectivityservice/shared_prefs/com.olaelectric.connectivityservice.xml` shows `Drive_Mode_LTE_Disable` / `LTE_FLAG` set to `"TRUE"` (or oscillating between `"FALSE"` and `"TRUE"`).
+- Inspecting `som_service_config.json` (`/data/ola/config/som_service_config.json` on Gen 1/2, `/data/vendor/ola/config/som_service_config.json` on Gen 3) and `/data/data/com.olaelectric.connectivityservice/shared_prefs/com.olaelectric.connectivityservice.xml` shows `Drive_Mode_LTE_Disable` / `LTE_FLAG` set to `"TRUE"` (or oscillating between `"FALSE"` and `"TRUE"`).
 
 ---
 
@@ -44,7 +44,7 @@ This app only changes a MoveOS software setting. It **will not fix**:
      - `diagnostics_server` is disabled or unreachable on loopback port `50005`
      - `ExecuteADBCommand` has been removed / disabled (returns gRPC `UNIMPLEMENTED`)
      - TLS authentication (`tls_config.auth_enabled: true`) is enabled on port `50005`
-     - `com.olaelectric.connectivityservice` or `/data/ola/config/som_service_config.json` differs significantly (for instance, non HMI variants (S1X, S1X+, S1Z, Roadster etc. or Gen 3 S1 Pro/Pro+) with different service layouts)
+     - `com.olaelectric.connectivityservice` or `som_service_config.json` differs significantly (for instance, non-HMI variants without `com.olaelectric.connectivityservice` such as S1X, S1X+, S1Z, Roadster, or variants with different service layouts)
 
 ---
 
@@ -55,8 +55,11 @@ This app only changes a MoveOS software setting. It **will not fix**:
    - Encodes multi-line `/system/bin/sh` scripts in Base64 and passes a space-free `sh -c echo${IFS}<b64>|base64${IFS}-d>/data/local/tmp/dlf.sh&&sh${IFS}/data/local/tmp/dlf.sh` invocation (`diagnostics_server` splits command arguments on spaces). Cleans up `/data/local/tmp/dlf.sh` on exit.
 
 2. **Runs pre-flight & broadcast safety checks (`DriveLteFixManager`):**
-   - Confirms root shell execution (`uid=0`).
-   - Reads `/data/ola/config/som_service_config.json` (or `/vendor/etc/config/som_service_config.json` if the `/data` copy does not exist yet) and `com.olaelectric.connectivityservice.xml`.
+   - Confirms root shell execution (`uid=0`) and verifies `com.olaelectric.connectivityservice` is installed (`pm list packages`).
+   - Detects the scooter generation variant (`dumpsys package com.olaelectric.connectivityservice` version + `/data/vendor/ola/config` / `/vendor/etc/ola/config/som_service_config.json` presence):
+     - **Gen 1/2 (`service < 7`):** `/data/ola/config/som_service_config.json` (fallback `/vendor/etc/config/som_service_config.json`)
+     - **Gen 3 (`service >= 7` / vendor path layout):** `/data/vendor/ola/config/som_service_config.json` (fallback `/vendor/etc/ola/config/som_service_config.json` or `/vendor/etc/config/som_service_config.json`)
+   - Reads the active `som_service_config.json` and `com.olaelectric.connectivityservice.xml`, and runs a read-only immutability check (`toybox lsattr` / `lsattr`) so an existing `+i` lock (e.g. from OpenDash) aborts cleanly instead of modifying attributes.
    - Checks three sibling keys in `connectivity_service` before firing `com.olaelectric.configUpdated`, because `OTAConfigDataBroadcast` evaluates all of them whenever that broadcast is received:
      - `Band3_Action == "no_action"` (otherwise `OTAConfigDataBroadcast` calls `setBand3Toggle()`, which runs `reboot` after 2 seconds)
      - `JioBands_dBGain == "no_action"` (otherwise it writes RF NV band gains)
@@ -64,12 +67,12 @@ This app only changes a MoveOS software setting. It **will not fix**:
    - If any safety guard differs from default, it stops before modifying anything, displays the current config and side-effect warnings, and offers **Override & Apply Anyway** and **Retry** buttons.
 
 3. **Applies change, broadcasts reload, and verifies read-back:**
-   - Copies `/vendor/etc/config/som_service_config.json` to `/data/ola/config/som_service_config.json` if absent.
-   - Creates `/data/ola/config/som_service_config.json.bak` if no backup exists yet.
-   - Sets `"Drive_Mode_LTE_Disable": "FEATURE_OFF"` and `chmod 644`.
+   - Verifies `"Drive_Mode_LTE_Disable"` appears once (`grep -c == 1`) before touching the file, and reads existing mode and owner (`stat` `%a` / `%u:%g`).
+   - Copies the resolved vendor fallback config to the generation-specific data path if absent, creating `<data_cfg>.bak` if no backup exists yet.
+   - Stages `"Drive_Mode_LTE_Disable": "FEATURE_OFF"` in a temporary file, restores the original file's `chmod`/`chown` permissions (defaulting to `644` only if newly copied with no prior mode), and atomically moves it into place (`mv`) without setting `+i`.
    - Starts `com.olaelectric.connectivityservice/.SystemSettings` if the process is not running, then sends `am broadcast -a com.olaelectric.configUpdated -p com.olaelectric.connectivityservice`.
-   - Waits 2 seconds, re-reads both `/data/ola/config/som_service_config.json` and `/data/data/com.olaelectric.connectivityservice/shared_prefs/com.olaelectric.connectivityservice.xml`, and parses both to verify they both equal `"FEATURE_OFF"`.
-   - Displays `"Drive_Mode_LTE_Disable" set to FEATURE_OFF` on verified success, or `ERROR: <reason>` with diagnostic details on failure.
+   - Waits 2 seconds, re-reads both the active `som_service_config.json` and `/data/data/com.olaelectric.connectivityservice/shared_prefs/com.olaelectric.connectivityservice.xml`, and parses both to verify they both equal `"FEATURE_OFF"`.
+   - Displays `"Drive_Mode_LTE_Disable" set to FEATURE_OFF` (including detected generation and config path) on verified success, or `ERROR: <reason>` with diagnostic details on failure.
 
 ---
 
@@ -94,7 +97,7 @@ Output APK: `app/build/outputs/apk/debug/app-debug.apk`.
 ---
 
 ## Usage on scooter
-1. Sideload `app-debug.apk` onto the headunit (for example via ADB: `adb install app-debug.apk`).
+1. Sideload `DriveLteFix.apk` (or `app-debug.apk`) onto the headunit (for example via ADB: `adb install DriveLteFix.apk`).
 2. Launch **Drive LTE Fix** on the headunit screen.
 3. Read the status box:
    - Green `"Drive_Mode_LTE_Disable" set to FEATURE_OFF`: both JSON and SharedPreferences updated and verified.
@@ -105,4 +108,4 @@ Output APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Disclaimer
 
-Use at your own risk. This tool executes shell commands over `diagnostics_server` (`uid=0`) and modifies system configuration under `/data/ola/config/`. Backups are written to `/data/ola/config/som_service_config.json.bak` before modification if one does not already exist, and source code is kept minimal so you can audit every command it executes before building or installing.
+Use at your own risk. This tool executes shell commands over `diagnostics_server` (`uid=0`) and modifies system configuration under `/data/ola/config/` (Gen 1/2) or `/data/vendor/ola/config/` (Gen 3). Backups are written to `<data_cfg>.bak` before modification if one does not already exist, existing file permissions are preserved without forcing `+i` immutability, and source code is kept minimal so you can audit every command it executes before building or installing.
