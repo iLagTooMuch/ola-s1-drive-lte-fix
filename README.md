@@ -1,4 +1,4 @@
-# ⚠️ This fix has also been incorporated in [OpenDash](https://github.com/abhijithvijayan/opendash), which is still recommended if you want automatic re-application whenever the scooter overwrites the config. (Variant-aware Gen 3 path mapping has now been added here too.)
+# ⚠️ This fix has also been incorporated in [OpenDash](https://github.com/abhijithvijayan/opendash), which is recommended if you want automatic re-application whenever the scooter overwrites the config.
 
 # ola-s1-drive-lte-fix
 
