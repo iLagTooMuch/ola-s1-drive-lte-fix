@@ -106,6 +106,12 @@ Output APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
+## Credits
+
+- **Abhijith Vijayan ([OpenDash](https://github.com/abhijithvijayan/opendash)):** Gen 3 configuration path mapping (`/data/vendor/ola/config/som_service_config.json` and `/vendor/etc/ola/config/som_service_config.json`) and `com.olaelectric.connectivityservice` v7+ generation detection pattern for variant-aware Gen 1/2 vs Gen 3 support.
+
+---
+
 ## Disclaimer
 
 Use at your own risk. This tool executes shell commands over `diagnostics_server` (`uid=0`) and modifies system configuration under `/data/ola/config/` (Gen 1/2) or `/data/vendor/ola/config/` (Gen 3). Backups are written to `<data_cfg>.bak` before modification if one does not already exist, existing file permissions are preserved without forcing `+i` immutability, and source code is kept minimal so you can audit every command it executes before building or installing.
